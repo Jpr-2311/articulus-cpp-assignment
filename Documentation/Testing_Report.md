@@ -5,15 +5,15 @@
 | Where | What was done | Result |
 |---|---|---|
 | Linux, g++ 13.3 (`-std=c++11 -Wall -Wextra`), freeglut 3.4, headless X server (Xvfb) | Built both programs, ran the console tests (also under AddressSanitizer and UBSan), and drove both programs with simulated mouse and keyboard input while capturing screenshots | All passed, no compiler warnings (details below) |
-| Windows, Visual Studio 2013 or newer, supplied `glut32.lib` | **Not yet done.** The solution and project files were written to match the supplied project, but they have not been built on Windows | Pending: build `Articulus.sln`, run both programs, and fill in the last column of the manual test table |
+| Windows, Visual Studio (Debug, Win32), supplied `glut32.lib` | Built `Articulus.sln` (after retargeting the projects to the installed toolset), ran both programs and `GeometryTests.exe` | `GeometryTests`: 109 checks, 0 failed, same output as on Linux. Both programs start and work as described in the Windows column below. Rows with an empty Windows cell were not run on Windows |
 
-The screenshots in `Screenshots/` were taken from the Linux runs (the window decorations of a Windows run will differ; the drawing is the same code). Replace them with Windows screenshots before submitting if you prefer.
+The screenshots in `Screenshots/` were taken from the Linux runs. The drawing is the same code on both systems.
 
 ## 1. Automated tests of the geometry code
 
 Program: `Tests/GeometryTests.cpp` (project `GeometryTests`, or `make -f Tools/linux.mk test` on Linux). It uses no test framework.
 
-Result: **109 checks, 0 failed.** The same run under AddressSanitizer and UndefinedBehaviorSanitizer reported no errors.
+Result: **109 checks, 0 failed** on Linux, also under AddressSanitizer and UndefinedBehaviorSanitizer (no errors reported), and **109 checks, 0 failed** on Windows (`GeometryTests.exe`, Debug, Win32). The numbers printed on Windows are identical to the table below.
 
 | Area | What is checked |
 |---|---|
@@ -46,10 +46,10 @@ These were run in the Linux/Xvfb setup described above, with simulated mouse and
 
 | Test | Expected | Actual (Linux) | Status | Windows |
 |---|---|---|---|---|
-| Startup | 400 gray points, centred | 20 x 20 gray points, plus the help line | Pass | |
+| Startup | 400 gray points, centred | 20 x 20 gray points, plus the help line | Pass | Pass |
 | Mouse down sets centre | Centre at the exact click, not snapped | Press at a position between grid points: the preview circle is centred there, not on a grid point (screenshot P1_2) | Pass | |
 | Drag | Circle follows the mouse, radius updates | Thick blue preview circle follows the drag | Pass | |
-| Release | Nearest points turn blue, original circle thick blue, inner and outer thin red | 28 points highlighted; radii: original 4.85, inner 4.44, outer 5.13 (grid units) | Pass | |
+| Release | Nearest points turn blue, original circle thick blue, inner and outer thin red | 28 points highlighted; radii: original 4.85, inner 4.44, outer 5.13 (grid units) | Pass | Pass (a circle of 36 points, original 6.53, inner 6.09, outer 7.00; the thick blue circle and the thin red inner and outer circles were drawn) |
 | Second drag | Previous result removed, grid returns to gray | Screenshot after the second drag shows only the new circle and its 16 points (radii 2.73 / 2.48 / 2.99); the first circle and its blue points are gone | Pass | |
 | Click without drag (radius 0) | No crash, nothing highlighted | Message "No grid point represents this circle"; program continues | Pass | |
 | Circle partly outside the grid | Only points inside the grid highlighted, no crash | 10 points highlighted (original 7.27, inner 6.82, outer 7.49); the circle extends beyond the window | Pass | |
@@ -59,20 +59,20 @@ These were run in the Linux/Xvfb setup described above, with simulated mouse and
 
 | Test | Expected | Actual (Linux) | Status | Windows |
 |---|---|---|---|---|
-| Startup | 400 gray points | As expected | Pass | |
+| Startup | 400 gray points | As expected | Pass | Pass |
 | G with nothing selected | Message, no crash | "Select at least 3 points to fit a circle." | Pass | |
-| Click a point | Turns blue; clicking again turns it gray | Both work (again after deselecting one of the points) | Pass | |
+| Click a point | Turns blue; clicking again turns it gray | Both work (again after deselecting one of the points) | Pass | Pass (selecting points turns them blue) |
 | Click between points | Nothing happens | Selection unchanged | Pass | |
-| One point, then G | "Insufficient points" | Same message as above | Pass | |
-| 9 points rounded from a circle of radius 6 around (9, 10), then G | Fitted circle near the points | Centre (9.05, 10.00), radius 6.14, RMS error 0.214 | Pass | |
+| One point, then G | "Insufficient points" | Same message as above | Pass | Pass (tested with 2 points: "Select at least 3 points to fit a circle.") |
+| 9 points rounded from a circle of radius 6 around (9, 10), then G | Fitted circle near the points | Centre (9.05, 10.00), radius 6.14, RMS error 0.214 | Pass | Pass (6 selected points: a red circle through the middle of the points) |
 | Deselect one point | Old circle removed (no longer matches) | Circle removed; G again gave centre (9.00, 9.92), radius 6.19, RMS error 0.190 for the 8 remaining points | Pass | |
-| Three points in a row, then G | Rejected, no circle | "The selected points are collinear: no circle fits them." | Pass | |
+| Three points in a row, then G | Rejected, no circle | "The selected points are collinear: no circle fits them." | Pass | Pass (same message, no circle drawn) |
 | C | All points gray, circle removed | Grid back to the original state | Pass | |
 | Letter cases | g and G both fit; c and C both clear | g, G and c were exercised; C uses the same `case` branch but was not pressed | Pass (C not pressed) | |
 | ESC | Program exits | Process ended | Pass | |
 
 ## 3. Not tested
 
-- Building and running on Windows with Visual Studio (see the status table at the top).
+- On Windows: the second drag resetting the first circle, a click without dragging, a circle partly outside the grid, deselecting a point, the C key, and ESC were not run yet (their Windows cells are empty).
 - Window resizing was checked by reasoning and by the unit tests of `GridLayout` (grid stays centred and square for any canvas size), not with a resized window during the manual run.
 - Behaviour with very small windows (smaller than the grid) is only covered by the zero-size test of `GridLayout`.
